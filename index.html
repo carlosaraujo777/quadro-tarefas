@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quadro de Tarefas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e1b4b);
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 48px 16px;
+      margin: 0;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 500px;
+      background: #1e293b;
+      padding: 28px;
+      border-radius: 16px;
+      border: 1px solid #334155;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .contador {
+      background: #0f172a;
+      color: #38bdf8;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid #334155;
+    }
+
+    form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input:focus {
+      border-color: #38bdf8;
+    }
+
+    button[type="submit"] {
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+    }
+
+    button[type="submit"]:hover {
+      background: #7dd3fc;
+    }
+
+    button[type="submit"]:active {
+      transform: scale(0.97);
+    }
+
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    li {
+      background: #0f172a;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border-left: 4px solid #38bdf8;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: opacity 0.2s;
+    }
+
+    li.concluida {
+      border-left-color: #22c55e;
+      opacity: 0.65;
+    }
+
+    li.concluida span {
+      text-decoration: line-through;
+      color: #94a3b8;
+    }
+
+    .texto-tarefa {
+      flex: 1;
+      word-break: break-word;
+      font-size: 0.95rem;
+    }
+
+    .acoes {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-acao {
+      border: none;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: background 0.2s;
+    }
+
+    .btn-concluir:hover {
+      background: #166534;
+    }
+
+    .btn-apagar:hover {
+      background: #991b1b;
+    }
+
+    .vazio {
+      text-align: center;
+      color: #64748b;
+      padding: 20px 0;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>📋 Quadro de Tarefas</h1>
+      <span class="contador" id="contador">0 tarefas</span>
+    </div>
+
+    <form id="form-tarefa">
+      <input type="text" id="input-titulo" placeholder="Digite uma nova tarefa..." required />
+      <button type="submit">Adicionar</button>
+    </form>
+
+    <ul id="lista-tarefas"></ul>
+  </div>
+
+  <script>
+    const API_URL = "http://127.0.0.1:8000/tarefas";
+    const form = document.getElementById("form-tarefa");
+    const input = document.getElementById("input-titulo");
+    const lista = document.getElementById("lista-tarefas");
+    const contador = document.getElementById("contador");
+
+    async function carregarTarefas() {
+      const resposta = await fetch(API_URL);
+      const tarefas = await resposta.json();
+      lista.innerHTML = "";
+
+      contador.textContent = `${tarefas.length} ${tarefas.length === 1 ? "tarefa" : "tarefas"}`;
+
+      if (tarefas.length === 0) {
+        lista.innerHTML = '<div class="vazio">Nenhuma tarefa por aqui ainda ✨</div>';
+        return;
+      }
+
+      tarefas.forEach((t, indice) => {
+        const li = document.createElement("li");
+        if (t.concluida) li.classList.add("concluida");
+
+        const span = document.createElement("span");
+        span.className = "texto-tarefa";
+        span.textContent = t.titulo;
+
+        const acoes = document.createElement("div");
+        acoes.className = "acoes";
+
+        const btnConcluir = document.createElement("button");
+        btnConcluir.className = "btn-acao btn-concluir";
+        btnConcluir.textContent = t.concluida ? "↩️" : "✅";
+        btnConcluir.title = t.concluida ? "Desmarcar" : "Concluir";
+        btnConcluir.onclick = async () => {
+          await fetch(`${API_URL}/${indice}`, { method: "PUT" });
+          carregarTarefas();
+        };
+
+        const btnApagar = document.createElement("button");
+        btnApagar.className = "btn-acao btn-apagar";
+        btnApagar.textContent = "🗑️";
+        btnApagar.title = "Apagar";
+        btnApagar.onclick = async () => {
+          await fetch(`${API_URL}/${indice}`, { method: "DELETE" });
+          carregarTarefas();
+        };
+
+        acoes.appendChild(btnConcluir);
+        acoes.appendChild(btnApagar);
+        li.appendChild(span);
+        li.appendChild(acoes);
+        lista.appendChild(li);
+      });
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ titulo: input.value, concluida: false }),
+      });
+      input.value = "";
+      carregarTarefas();
+    });
+
+    carregarTarefas();
+  </script>
+</body>
+</html>
